@@ -96,3 +96,30 @@ Warehouse staff record weights on paper tally sheets (入庫票) -> 24-48hr dela
 
 ## Rules
 - No source code should be in TDD.MD and PRD.MD
+
+---
+
+> **TOP PRIORITY — MANDATORY: Follow Harness Engineering Principles When Building Agents**
+>
+> All agentic AI development in VERIDIAN **MUST** follow the **Harness Engineering** discipline. The model generates responses; the **harness handles everything else** — reliability, cost control, safety, and production-readiness. Failing to apply these principles is a blocking issue.
+>
+> ### What is Harness Engineering?
+>
+> Harness Engineering is the practice of building the deterministic infrastructure that wraps around AI agents to make them reliable in production. An **agent harness** manages long-running tasks, enforces constraints, and provides observability — the model is just one component inside the harness.
+>
+> ### Core Principles to Follow
+>
+> 1. **Architectural Constraints** — Enforce module boundaries, stable data structures, and domain-specific rules via machine-readable artifacts (schema validators, architecture decision records, typed contracts). Never let the agent operate without guardrails.
+> 2. **Feedback Loops & Observability** — Build closed-loop systems: trace failures, cluster error patterns, and feed corrections back into the harness. Every agent action must be observable and auditable.
+> 3. **Documentation as Context** — Maintain structured docs (CLAUDE.md, PRD.md, TDD.md) as the system of record. These are injected into agent context and serve as the map that keeps agents aligned with project intent.
+> 4. **Deterministic + LLM Hybrid Checks** — Mix deterministic rules (linting, validation, schema checks) with LLM-based checks to keep agents aligned. Do not rely solely on the model for correctness.
+> 5. **Harness Owns State, Not the Model** — The harness manages task state, retries, timeouts, and error recovery. The model is stateless per invocation; the harness provides continuity.
+> 6. **Cost & Safety Boundaries** — The harness enforces token budgets, rate limits, and safety guardrails. Unbounded agent loops are never acceptable.
+>
+> ### How This Applies to VERIDIAN
+>
+> - The **LangGraph orchestration pipeline** is the primary agent harness — it must enforce extraction validation, math integrity checks, and 3-way matching as deterministic harness steps, not open-ended LLM reasoning.
+> - **HITL (Human-in-the-Loop) exception management** is a harness-level concern: the harness pauses, persists state, and resumes — the model does not manage its own workflow.
+> - All agent outputs must pass through **harness-enforced validation** before being written to the database or surfaced to users.
+>
+> **Reference:** See [Harness Engineering — Martin Fowler (2026)](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html), [OpenAI: Harness Engineering](https://openai.com/index/harness-engineering/), and [Agent Engineering](https://www.agent-engineering.dev/article/harness-engineering-in-2026-the-discipline-that-makes-ai-agents-production-ready) for foundational reading.
