@@ -51,6 +51,7 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
+ignore = ["B008", "UP046"]  # B008: FastAPI Depends() pattern; UP046: Generic[T] needed for Pydantic
 
 [tool.mypy]
 python_version = "3.12"

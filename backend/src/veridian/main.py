@@ -6,6 +6,7 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from veridian.api.router import api_router
 from veridian.config import Settings
 from veridian.core.database import close_db, init_db
 from veridian.core.exceptions import register_exception_handlers
@@ -86,6 +87,7 @@ app.add_middleware(
 )
 
 register_exception_handlers(app)
+app.include_router(api_router)
 
 
 @app.get("/health")
