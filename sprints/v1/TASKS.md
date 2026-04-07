@@ -61,7 +61,7 @@
 
 ---
 
-- [ ] Task 4: Ingestion service — image quality and classification (P0)
+- [x] Task 4: Ingestion service — image quality and classification (P0)
   - Acceptance: Ingestion worker polls SQS ingestion queue, downloads image from S3, runs image quality checks (resolution, blur, brightness, file size), classifies document type (stub: filename-based), updates document status through `quality_check → classifying → classified`, and enqueues to processing queue. Failed quality or classification routes to `rejected`/`exception` status.
   - Files:
     - `backend/src/veridian/services/__init__.py`
@@ -73,6 +73,7 @@
     - `backend/src/veridian/workers/ingestion_worker.py` — Entrypoint: instantiates `IngestionService` + `SQSConsumer`, polls `veridian-ingestion-queue`.
     - `backend/src/veridian/handlers/__init__.py`
     - `backend/src/veridian/handlers/ingestion.py` — Lambda handler entry point wrapping `IngestionService` for SQS trigger events (used in AWS; local uses the worker entrypoint).
+  - Completed: 2026-04-07 — All services implemented: image quality (5 checks), classification (filename stub + JP patterns), SQS consumer base class, IngestionService orchestrator, worker entrypoint, Lambda handler. 31 new tests (74 total), ruff clean, bandit clean.
 
 ---
 

@@ -31,6 +31,13 @@ async def close_db() -> None:
         _engine = None
 
 
+def async_session() -> AsyncSession:
+    """Return an async session context manager for use outside FastAPI (workers, Lambda)."""
+    if _session_factory is None:
+        raise RuntimeError("Database not initialized. Call init_db() first.")
+    return _session_factory()
+
+
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """FastAPI dependency that yields a database session."""
     if _session_factory is None:
