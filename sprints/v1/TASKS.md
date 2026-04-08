@@ -77,7 +77,7 @@
 
 ---
 
-- [ ] Task 5: AI extraction service and prompt templates (P0)
+- [x] Task 5: AI extraction service and prompt templates (P0)
   - Acceptance: `ExtractionService.extract(document_type, s3_bucket, s3_key)` returns structured JSON matching PRD Section 7 schemas with per-field confidence scores. When `BEDROCK_ENABLED=false`, returns realistic mock data. When `true`, calls Bedrock with document-type-specific prompt.
   - Files:
     - `backend/src/veridian/services/extraction.py` — `ExtractionService`: downloads image from S3, selects prompt by document_type, calls Bedrock `invoke_model` (Claude Sonnet, temperature 0.0, max_tokens 4096, timeout 30s), parses JSON response, validates against schema, retries up to 3x with exponential backoff (1s, 2s, 4s). Stub mode returns mock JSON from fixtures.
@@ -86,6 +86,7 @@
     - `backend/src/veridian/prompts/invoice.py` — System prompt + JSON output schema for invoices (請求書).
     - `backend/src/veridian/prompts/delivery_slip.py` — System prompt + JSON output schema for delivery slips (納品書).
     - `backend/src/veridian/services/extraction_stubs.py` — Mock extraction results for each document type with realistic Japanese supplier names, material types, weights, prices, and mixed confidence scores (some high, some low to test HITL routing).
+  - Completed: 2026-04-08 — ExtractionService with Bedrock + stub modes, 3 prompt templates (入庫票/請求書/納品書) per TDD 8.2 rules, realistic mock stubs with mixed confidence scores. 19 new tests (93 total), ruff clean, bandit clean.
 
 ---
 
