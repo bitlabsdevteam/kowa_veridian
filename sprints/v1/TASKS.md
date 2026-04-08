@@ -99,7 +99,7 @@
 
 ---
 
-- [ ] Task 7: LangGraph orchestrator pipeline (P0)
+- [x] Task 7: LangGraph orchestrator pipeline (P0)
   - Acceptance: Orchestrator worker polls SQS processing queue, invokes the LangGraph graph which runs: extract → confidence_check → validate → store → (if invoice) match → done. Document status updates at each node. A test document uploaded end-to-end reaches `completed` status with extraction results stored in the appropriate table (tally_sheets, invoices, or delivery_slips).
   - Files:
     - `backend/src/veridian/orchestrator/__init__.py`
@@ -107,6 +107,7 @@
     - `backend/src/veridian/orchestrator/graph.py` — `build_graph()` → LangGraph `StateGraph[VERIDIANState]` with nodes and conditional edges: START→extract→confidence_check→validate→store→is_invoice?(yes→match, no→END)→END. PostgreSQL checkpointer for state persistence.
     - `backend/src/veridian/orchestrator/nodes.py` — Node functions: `extract_node` (calls ExtractionService), `confidence_check_node` (flags fields < 0.7, sets requires_hitl), `validate_node` (calls ValidationService), `store_node` (persists to tally_sheets/invoices/delivery_slips table), `match_node` (calls MatchingService, updates invoice match_status).
     - `backend/src/veridian/workers/orchestrator_worker.py` — Entrypoint: `SQSConsumer` polling `veridian-processing-queue`, invokes LangGraph graph per message, updates document status at completion.
+  - Completed: 2026-04-08 — Full LangGraph pipeline: VERIDIANState, 6 nodes (extract, confidence_check, validate, store, match, finalize), conditional routing for invoices, orchestrator worker entrypoint. 13 new tests including E2E pipeline flow (134 total), ruff clean, bandit clean.
 
 ---
 
