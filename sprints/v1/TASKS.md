@@ -111,7 +111,7 @@
 
 ---
 
-- [ ] Task 8: Terraform core infrastructure modules (P1)
+- [x] Task 8: Terraform core infrastructure modules (P1)
   - Acceptance: `terraform init && terraform validate` passes in `environments/dev/`. `terraform plan` produces a clean plan for all core resources. Modules are self-contained with variables.tf, outputs.tf, main.tf.
   - Files:
     - `infrastructure/terraform/modules/vpc/main.tf` — VPC 10.0.0.0/16, 3 AZs, 3 public subnets, 3 private subnets, single NAT GW (dev), IGW, VPC endpoints (S3 gateway, SQS interface, Bedrock interface, Secrets Manager interface)
@@ -124,6 +124,7 @@
     - `infrastructure/terraform/modules/sqs/variables.tf`, `outputs.tf`
     - `infrastructure/terraform/modules/ecr/main.tf` — ECR repo with image scanning, lifecycle (keep last 10)
     - `infrastructure/terraform/modules/ecr/variables.tf`, `outputs.tf`
+  - Completed: 2026-04-08 — 5 self-contained Terraform modules (VPC, Aurora, S3, SQS, ECR) with dev environment. All pass `terraform init && terraform validate` cleanly. VPC: 3 AZs, public/private subnets, single NAT GW, 4 VPC endpoints. Aurora: Serverless v2 PG16, Secrets Manager credentials, Multi-AZ (reader skipped in dev). S3: raw + processed buckets with SSE, versioning, CORS, lifecycle tiering. SQS: 4 queues with redrive policies. ECR: image scanning + lifecycle.
 
 ---
 
