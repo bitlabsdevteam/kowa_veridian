@@ -90,11 +90,12 @@
 
 ---
 
-- [ ] Task 6: Validation engine and 3-way matching logic (P0)
+- [x] Task 6: Validation engine and 3-way matching logic (P0)
   - Acceptance: `ValidationService.validate(document_type, extracted_data)` runs all deterministic rules and returns pass/fail with error details. `MatchingService.match(invoice_id)` queries matching tally sheets by supplier + material + date range, compares weights (±1%) and prices (exact), returns full_match/partial_match/no_match. Both are pure Python logic, no AI.
   - Files:
     - `backend/src/veridian/services/validation.py` — `ValidationService`: applies rules by document type. Tally sheet: TS-001 (net=gross-tare ±0.5kg), TS-002 (positive weights), TS-003 (gross>tare). Invoice: INV-001 (line items sum=subtotal ±1JPY), INV-002 (amount=qty*price ±1JPY), INV-003 (tax=subtotal*rate ±1JPY), INV-004 (total=subtotal+tax ±1JPY). Returns `ValidationResult(passed, errors[])`.
     - `backend/src/veridian/services/matching.py` — `MatchingService.match(invoice_id, db_session)`: queries tally_sheets where supplier matches, date within billing period ±3 days, material matches. Compares total invoice weight vs SUM(tally net weights) with ±1% tolerance. Returns `MatchResult(status, weight_comparison, matched_tally_ids, discrepancies)`. Note: price comparison against price_list deferred to v2 (table not in v1 schema).
+  - Completed: 2026-04-08 — ValidationService with 7 deterministic rules (TS-001/002/003, INV-001/002/003/004), MatchingService with weight comparison (±1% tolerance), full/partial/no match status. 28 new tests (121 total), ruff clean, bandit clean.
 
 ---
 
