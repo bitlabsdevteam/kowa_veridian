@@ -22,7 +22,7 @@ Warehouse staff record weights on paper tally sheets (入庫票) -> 24-48hr dela
 ## Core Workflow
 
 1. **Digital Ingestion** - Mobile photos of tally sheets (S3) + email invoice attachments
-2. **AI Vision Extraction** - AWS Bedrock (Claude) extracts structured JSON from handwritten Japanese
+2. **AI Vision Extraction** - Multi-model provider chain (OpenAI/Anthropic/OpenRouter/localhost) extracts structured JSON from handwritten Japanese
 3. **Agentic Validation** - Python agent verifies math integrity (line items == total)
 4. **Automated 3-Way Matching** - Cross-reference invoice weight vs delivery weight in DB
 5. **Exception Management** - Humans only alerted on discrepancies (HITL)
@@ -30,7 +30,7 @@ Warehouse staff record weights on paper tally sheets (入庫票) -> 24-48hr dela
 ## Tech Stack
 
 - **Cloud:** AWS (Tokyo Region) — **Serverless-first architecture** for budget optimization
-- **AI Engine:** Amazon Bedrock (Claude Sonnet)
+- **AI Engine:** Multi-model provider chain — OpenAI GPT-4o (primary), Anthropic Claude (fallback), OpenRouter (fallback), Ollama Gemma 4 localhost (fallback)
 - **API Layer:** AWS Lambda (FastAPI + Mangum) behind API Gateway HTTP API
 - **Ingestion:** AWS Lambda triggered by SQS
 - **Orchestration:** LangGraph (deployed on AWS ECS Fargate, **scale-to-zero**)
@@ -55,7 +55,7 @@ Warehouse staff record weights on paper tally sheets (入庫票) -> 24-48hr dela
 ## Non-Functional Requirements
 
 - **Performance:** < 15 seconds per page for extraction + validation
-- **Data Sovereignty:** Amazon Bedrock Zero Data Retention; no Kowa data used for model training
+- **Data Sovereignty:** Zero Data Retention enforced per AI provider; no Kowa data used for model training
 - **Security:** AES-256 at rest, TLS 1.2+ in transit, SECURITY ACTION (★) compliance
 - **Auditability:** Immutable history of all data modifications (Japanese Electronic Record Keeping Law)
 - **Reliability:** AWS Step Functions for state management during HITL approval pauses

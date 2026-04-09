@@ -2,7 +2,7 @@
 
 > **Runtime:** LangGraph node (deterministic Python) | **Inherits:** `_shared/DOMAIN.md`, `_shared/SCHEMAS.md`
 >
-> This agent is 100% deterministic — no AI, no Bedrock calls. It runs mathematical validation rules against extracted data. Every check is a pure function with defined tolerance.
+> This agent is 100% deterministic — no AI, no LLM calls. It runs mathematical validation rules against extracted data. Every check is a pure function with defined tolerance.
 
 ---
 

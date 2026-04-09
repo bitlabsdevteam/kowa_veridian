@@ -14,18 +14,26 @@ from datetime import UTC, datetime
 import structlog
 
 from veridian.models.document import Document
-from veridian.services.classification import classify_document
+from veridian.services.classification import ClassificationService, classify_document
 from veridian.services.image_quality import assess_image_quality
 
 logger = structlog.get_logger()
 
 
 class IngestionService:
-    def __init__(self, db_session, s3_client, sqs_client, processing_queue_url: str) -> None:
+    def __init__(
+        self,
+        db_session,
+        s3_client,
+        sqs_client,
+        processing_queue_url: str,
+        classification_service: ClassificationService | None = None,
+    ) -> None:
         self.db = db_session
         self.s3 = s3_client
         self.sqs = sqs_client
         self.processing_queue_url = processing_queue_url
+        self.classification_service = classification_service
 
     async def process_message(self, sqs_message: dict) -> None:
         """Process a single SQS ingestion message end-to-end."""
@@ -70,7 +78,7 @@ class IngestionService:
             classification = classify_document(
                 image_bytes=image_bytes,
                 filename=filename,
-                bedrock_enabled=False,  # Stub mode for v1
+                ai_enabled=False,  # Stub mode for v1
             )
             doc.document_type = classification.document_type
             log.info(

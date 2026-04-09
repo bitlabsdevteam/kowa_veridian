@@ -80,7 +80,7 @@ uploaded → queued → quality_check → rejected (if quality fails)
 - Lambda timeout: 120 seconds
 - Quality check must complete before classification begins
 - Never skip quality check — even if the document "looks fine"
-- Classification uses Bedrock when `BEDROCK_ENABLED=true`, filename-based stub when `false`
+- Classification uses AI vision when `AI_ENABLED=true`, filename-based stub when `false`
 
 ---
 

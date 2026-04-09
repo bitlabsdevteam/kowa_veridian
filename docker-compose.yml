@@ -46,7 +46,7 @@ services:
       PROCESSED_BUCKET: veridian-processed-dev
       INGESTION_QUEUE_URL: http://localstack:4566/000000000000/veridian-ingestion-queue
       PROCESSING_QUEUE_URL: http://localstack:4566/000000000000/veridian-processing-queue
-      BEDROCK_ENABLED: "false"
+      AI_ENABLED: "false"
       JWT_SECRET_KEY: local-dev-secret-key-not-for-production
       LOG_LEVEL: DEBUG
       SERVICE_NAME: veridian-api
@@ -73,7 +73,7 @@ services:
       RAW_BUCKET: veridian-raw-documents-dev
       INGESTION_QUEUE_URL: http://localstack:4566/000000000000/veridian-ingestion-queue
       PROCESSING_QUEUE_URL: http://localstack:4566/000000000000/veridian-processing-queue
-      BEDROCK_ENABLED: "false"
+      AI_ENABLED: "false"
       JWT_SECRET_KEY: local-dev-secret-key-not-for-production
       LOG_LEVEL: DEBUG
       SERVICE_NAME: veridian-ingestion-worker
@@ -98,7 +98,7 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       RAW_BUCKET: veridian-raw-documents-dev
       PROCESSING_QUEUE_URL: http://localstack:4566/000000000000/veridian-processing-queue
-      BEDROCK_ENABLED: "false"
+      AI_ENABLED: "false"
       JWT_SECRET_KEY: local-dev-secret-key-not-for-production
       LOG_LEVEL: DEBUG
       SERVICE_NAME: veridian-orchestrator-worker

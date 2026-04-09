@@ -18,9 +18,17 @@ class Settings(BaseSettings):
     INGESTION_QUEUE_URL: str = "http://localhost:4566/000000000000/veridian-ingestion-queue"
     PROCESSING_QUEUE_URL: str = "http://localhost:4566/000000000000/veridian-processing-queue"
 
-    # Bedrock
-    BEDROCK_ENABLED: bool = False
-    BEDROCK_MODEL_ID: str = "anthropic.claude-sonnet-4-20250514"
+    # AI Extraction — multi-model provider chain
+    AI_ENABLED: bool = False
+    AI_OPENAI_API_KEY: str = ""
+    AI_OPENAI_MODEL: str = "gpt-4o"
+    AI_ANTHROPIC_API_KEY: str = ""
+    AI_ANTHROPIC_MODEL: str = "claude-sonnet-4-20250514"
+    AI_OPENROUTER_API_KEY: str = ""
+    AI_OPENROUTER_MODEL: str = "google/gemma-3-27b-it"
+    AI_LOCALHOST_URL: str = "http://localhost:11434/v1"  # Ollama
+    AI_LOCALHOST_MODEL: str = "gemma4"
+    AI_FALLBACK_ORDER: str = "openai,anthropic,openrouter,localhost"  # comma-separated
 
     # Auth
     JWT_SECRET_KEY: str

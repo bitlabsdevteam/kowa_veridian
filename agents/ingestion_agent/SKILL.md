@@ -55,7 +55,7 @@ Stop at first failure — no need to run all checks if file is corrupt.
 
 - `image_bytes`: Raw file bytes from S3
 - `filename`: Original filename (used for stub mode)
-- `bedrock_enabled`: Whether to use Bedrock or filename-based stub
+- `ai_enabled`: Whether to use AI vision model or filename-based stub
 
 ### 3.2 Output Contract
 
@@ -68,12 +68,12 @@ Stop at first failure — no need to run all checks if file is corrupt.
 
 ### 3.3 Stub Mode (Local Dev)
 
-When `BEDROCK_ENABLED=false`:
+When `AI_ENABLED=false`:
 - `tally_*` filename → `tally_sheet` (confidence 0.95)
 - `invoice_*` filename → `invoice` (confidence 0.95)
 - Otherwise → `delivery_slip` (confidence 0.95)
 
-### 3.4 Bedrock Mode (Production)
+### 3.4 AI Vision Mode (Production)
 
 - Uses lightweight classification-only prompt (not full extraction)
 - Temperature: 0.0

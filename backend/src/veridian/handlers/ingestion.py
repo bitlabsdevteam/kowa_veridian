@@ -65,9 +65,7 @@ def handler(event: dict, context) -> dict:
     failures = []
     for record in records:
         try:
-            asyncio.get_event_loop().run_until_complete(
-                _process_record(settings, record)
-            )
+            asyncio.run(_process_record(settings, record))
         except Exception:
             msg_id = record.get("messageId", "unknown")
             logger.exception("lambda_record_failed", message_id=msg_id)

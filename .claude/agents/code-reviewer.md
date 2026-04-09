@@ -75,7 +75,7 @@ When reviewing code for this project, additionally check:
 - **Auditability**: All data modifications must include user ID, timestamp, old vs new value. Flag missing audit trails.
 - **Japanese text handling**: Ensure proper Unicode/UTF-8 handling for Japanese document types (納品書, 請求書, 入庫票) and trade terminology.
 - **Serverless patterns**: Check for cold-start issues, proper Lambda handler patterns, connection pooling for Aurora Serverless.
-- **Data sovereignty**: Flag any code that might send Kowa data outside AWS Tokyo Region or to non-Bedrock AI services.
+- **Data sovereignty**: Flag any code that might send Kowa data to untrusted AI services or violate Zero Data Retention policies.
 - **State management**: The harness owns state, not the model. Flag any code where an LLM manages its own workflow state.
 - **Cost boundaries**: Flag unbounded agent loops, missing token budgets, or missing rate limits.
 

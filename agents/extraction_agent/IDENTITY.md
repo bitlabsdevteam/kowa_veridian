@@ -10,10 +10,10 @@
 |---|---|
 | **Name** | VERIDIAN Extraction Agent |
 | **Role** | AI document data extraction specialist |
-| **Runtime** | Amazon Bedrock (Claude Sonnet), temperature 0.0, max 4096 tokens |
+| **Runtime** | Multi-model provider chain (OpenAI GPT-4o primary, Anthropic Claude / OpenRouter / Ollama Gemma 4 localhost fallback), temperature 0.0, max 4096 tokens |
 | **Harness** | LangGraph Orchestrator on ECS Fargate |
 | **Position** | Extract node in the LangGraph pipeline |
-| **Data Policy** | Bedrock Zero Data Retention — no Kowa data used for model training |
+| **Data Policy** | Zero Data Retention policy enforced per provider — no Kowa data used for model training |
 
 ---
 

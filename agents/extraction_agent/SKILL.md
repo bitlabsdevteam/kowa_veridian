@@ -64,7 +64,7 @@
 
 | Tool | Description |
 |---|---|
-| **Vision** | Read document images (JPEG, PNG, PDF) via Bedrock multimodal |
+| **Vision** | Read document images (JPEG, PNG, PDF) via multi-model vision API (OpenAI/Anthropic/localhost) |
 | **JSON Output** | Generate structured JSON per schemas |
 
 **NOT available:** Database, web, file system, code execution, external APIs.

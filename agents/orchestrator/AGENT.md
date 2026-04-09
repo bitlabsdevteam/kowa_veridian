@@ -42,7 +42,7 @@ START (SQS msg)
 | | `classification_confidence` | float/null | Classification confidence |
 | **Extraction** | `extraction_result` | object/null | Structured JSON per schema |
 | | `extraction_confidence` | object/null | Per-field confidence scores |
-| | `extraction_attempts` | integer | Bedrock attempts (max 3) |
+| | `extraction_attempts` | integer | AI provider attempts (max 3) |
 | **Validation** | `validation_passed` | boolean/null | All math checks passed |
 | | `validation_errors` | array/null | List of rule failures |
 | **Matching** | `match_status` | string/null | full/partial/no_match |
@@ -80,7 +80,7 @@ classified → extracting → extracted → validating → validated → matchin
 
 - Checkpoints state to PostgreSQL at every node transition
 - Maximum 3 extraction retry attempts with exponential backoff
-- 30-second timeout per Bedrock call
+- 30-second timeout per AI provider call
 - 15-second budget for extraction + validation combined
 - Scale-to-zero when processing queue is empty ($0 compute cost)
 - Scales 0 → 4 tasks based on SQS depth

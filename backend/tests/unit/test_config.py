@@ -14,7 +14,7 @@ def test_config_loads_defaults():
     assert settings.AWS_REGION == "ap-northeast-1"
     assert settings.RAW_BUCKET == "veridian-raw-documents-dev"
     assert settings.PROCESSED_BUCKET == "veridian-processed-dev"
-    assert settings.BEDROCK_ENABLED is False
+    assert settings.AI_ENABLED is False
     assert settings.LOG_LEVEL == "INFO"
 
 

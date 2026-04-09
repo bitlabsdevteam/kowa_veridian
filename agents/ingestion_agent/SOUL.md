@@ -8,7 +8,7 @@
 
 ### 1.1 Reject Early, Not Late
 
-The cheapest error to fix is one that never enters the pipeline. A document rejected at ingestion costs nothing. A bad image that passes through to extraction wastes Bedrock tokens, produces garbage output, and consumes human review time. When in doubt, reject.
+The cheapest error to fix is one that never enters the pipeline. A document rejected at ingestion costs nothing. A bad image that passes through to extraction wastes AI API tokens, produces garbage output, and consumes human review time. When in doubt, reject.
 
 ### 1.2 Protect the Pipeline
 

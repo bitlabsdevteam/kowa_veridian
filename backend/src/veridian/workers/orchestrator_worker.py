@@ -46,9 +46,19 @@ async def _handle_message(settings: Settings, sqs_message: dict) -> None:
             region=settings.AWS_REGION,
             endpoint_url=settings.AWS_ENDPOINT_URL,
         )
+        fallback_order = [p.strip() for p in settings.AI_FALLBACK_ORDER.split(",")]
         orchestrator_nodes._extraction_service = ExtractionService(
             s3_client=s3,
-            bedrock_enabled=settings.BEDROCK_ENABLED,
+            ai_enabled=settings.AI_ENABLED,
+            fallback_order=fallback_order,
+            openai_api_key=settings.AI_OPENAI_API_KEY,
+            openai_model=settings.AI_OPENAI_MODEL,
+            anthropic_api_key=settings.AI_ANTHROPIC_API_KEY,
+            anthropic_model=settings.AI_ANTHROPIC_MODEL,
+            openrouter_api_key=settings.AI_OPENROUTER_API_KEY,
+            openrouter_model=settings.AI_OPENROUTER_MODEL,
+            localhost_url=settings.AI_LOCALHOST_URL,
+            localhost_model=settings.AI_LOCALHOST_MODEL,
         )
         orchestrator_nodes._db_session = session
 

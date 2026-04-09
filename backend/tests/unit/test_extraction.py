@@ -115,19 +115,66 @@ class TestPromptTemplates:
 # --- ExtractionService ---
 
 
+def _make_openai_completion(response_json: str) -> MagicMock:
+    """Helper: build a mock OpenAI-compatible ChatCompletion."""
+    mock_choice = MagicMock()
+    mock_choice.message.content = response_json
+    mock_completion = MagicMock()
+    mock_completion.choices = [mock_choice]
+    return mock_completion
+
+
+def _make_anthropic_response(response_json: str) -> MagicMock:
+    """Helper: build a mock Anthropic Messages response."""
+    mock_text_block = MagicMock()
+    mock_text_block.text = response_json
+    mock_resp = MagicMock()
+    mock_resp.content = [mock_text_block]
+    return mock_resp
+
+
+SAMPLE_TALLY_JSON = json.dumps({
+    "document_type": "tally_sheet",
+    "date": "2026-04-01",
+    "supplier_name": "テスト株式会社",
+    "supplier_code": "SUP001",
+    "material_type": "HDPE",
+    "material_form": "カタマリ",
+    "gross_weight_kg": 1500.0,
+    "tare_weight_kg": 200.0,
+    "net_weight_kg": 1300.0,
+    "vehicle_number": "品川 300 あ 1234",
+    "notes": None,
+    "confidence_scores": {
+        "date": 0.95,
+        "supplier_name": 0.90,
+        "gross_weight_kg": 0.85,
+        "tare_weight_kg": 0.85,
+        "net_weight_kg": 0.85,
+    },
+})
+
+SAMPLE_TALLY_SHORT_JSON = json.dumps({
+    "document_type": "tally_sheet",
+    "date": "2026-04-01",
+    "supplier_name": "テスト",
+    "confidence_scores": {"date": 0.9},
+})
+
+
+def _mock_s3():
+    mock = MagicMock()
+    mock.get_object = MagicMock(return_value={
+        "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
+    })
+    return mock
+
+
 class TestExtractionService:
     def test_stub_mode_returns_tally_sheet_data(self):
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-
-        service = ExtractionService(
-            s3_client=mock_s3,
-            bedrock_enabled=False,
-        )
+        service = ExtractionService(s3_client=MagicMock(), ai_enabled=False)
         result = service.extract("tally_sheet", "bucket", "key.jpg")
 
         assert result["document_type"] == "tally_sheet"
@@ -137,12 +184,7 @@ class TestExtractionService:
     def test_stub_mode_returns_invoice_data(self):
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-
-        service = ExtractionService(s3_client=mock_s3, bedrock_enabled=False)
+        service = ExtractionService(s3_client=MagicMock(), ai_enabled=False)
         result = service.extract("invoice", "bucket", "key.jpg")
 
         assert result["document_type"] == "invoice"
@@ -152,12 +194,7 @@ class TestExtractionService:
     def test_stub_mode_returns_delivery_slip_data(self):
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-
-        service = ExtractionService(s3_client=mock_s3, bedrock_enabled=False)
+        service = ExtractionService(s3_client=MagicMock(), ai_enabled=False)
         result = service.extract("delivery_slip", "bucket", "key.jpg")
 
         assert result["document_type"] == "delivery_slip"
@@ -166,131 +203,206 @@ class TestExtractionService:
     def test_unknown_document_type_raises(self):
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        service = ExtractionService(s3_client=mock_s3, bedrock_enabled=False)
-
+        service = ExtractionService(s3_client=MagicMock(), ai_enabled=False)
         with pytest.raises(ValueError, match="Unknown document type"):
             service.extract("unknown_type", "bucket", "key.jpg")
 
-    def test_bedrock_mode_calls_invoke_model(self):
+    def test_openai_mode_calls_chat_completions(self):
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-        mock_bedrock = MagicMock()
+        with patch("veridian.services.extraction.openai") as mock_openai_mod:
+            mock_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_client
+            mock_client.chat.completions.create.return_value = _make_openai_completion(SAMPLE_TALLY_JSON)
 
-        # Bedrock returns valid JSON in its response
-        mock_response_body = json.dumps({
-            "document_type": "tally_sheet",
-            "date": "2026-04-01",
-            "supplier_name": "テスト株式会社",
-            "supplier_code": "SUP001",
-            "material_type": "HDPE",
-            "material_form": "カタマリ",
-            "gross_weight_kg": 1500.0,
-            "tare_weight_kg": 200.0,
-            "net_weight_kg": 1300.0,
-            "vehicle_number": "品川 300 あ 1234",
-            "notes": None,
-            "confidence_scores": {
-                "date": 0.95,
-                "supplier_name": 0.90,
-                "gross_weight_kg": 0.85,
-                "tare_weight_kg": 0.85,
-                "net_weight_kg": 0.85,
-            },
-        })
-        mock_bedrock.invoke_model = MagicMock(return_value={
-            "body": MagicMock(read=MagicMock(return_value=json.dumps({
-                "content": [{"type": "text", "text": mock_response_body}],
-            }).encode())),
-        })
-
-        service = ExtractionService(
-            s3_client=mock_s3,
-            bedrock_enabled=True,
-            bedrock_client=mock_bedrock,
-            bedrock_model_id="anthropic.claude-sonnet-4-20250514",
-        )
-        result = service.extract("tally_sheet", "bucket", "key.jpg")
-
-        assert result["document_type"] == "tally_sheet"
-        assert result["supplier_name"] == "テスト株式会社"
-        mock_bedrock.invoke_model.assert_called_once()
-
-    def test_bedrock_retry_on_failure(self):
-        from veridian.services.extraction import ExtractionService
-
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-        mock_bedrock = MagicMock()
-
-        # Fail twice, succeed on third attempt
-        valid_response = json.dumps({
-            "content": [{"type": "text", "text": json.dumps({
-                "document_type": "tally_sheet",
-                "date": "2026-04-01",
-                "supplier_name": "テスト",
-                "confidence_scores": {"date": 0.9},
-            })}],
-        }).encode()
-
-        mock_bedrock.invoke_model = MagicMock(side_effect=[
-            Exception("Throttling"),
-            Exception("Throttling"),
-            {"body": MagicMock(read=MagicMock(return_value=valid_response))},
-        ])
-
-        service = ExtractionService(
-            s3_client=mock_s3,
-            bedrock_enabled=True,
-            bedrock_client=mock_bedrock,
-            bedrock_model_id="anthropic.claude-sonnet-4-20250514",
-        )
-
-        with patch("veridian.services.extraction.time.sleep"):  # Skip actual sleep
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["openai"],
+                openai_api_key="test-key",
+            )
             result = service.extract("tally_sheet", "bucket", "key.jpg")
 
         assert result["document_type"] == "tally_sheet"
-        assert mock_bedrock.invoke_model.call_count == 3
+        assert result["supplier_name"] == "テスト株式会社"
+        mock_client.chat.completions.create.assert_called_once()
 
-    def test_bedrock_exhausts_retries_raises(self):
+    def test_anthropic_fallback_on_openai_failure(self):
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-        mock_bedrock = MagicMock()
-        mock_bedrock.invoke_model = MagicMock(side_effect=Exception("Persistent failure"))
+        with (
+            patch("veridian.services.extraction.openai") as mock_openai_mod,
+            patch("veridian.services.extraction.anthropic") as mock_anthropic_mod,
+            patch("veridian.services.extraction.time.sleep"),
+        ):
+            mock_openai_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_openai_client
+            mock_openai_client.chat.completions.create.side_effect = Exception("OpenAI down")
 
-        service = ExtractionService(
-            s3_client=mock_s3,
-            bedrock_enabled=True,
-            bedrock_client=mock_bedrock,
-            bedrock_model_id="anthropic.claude-sonnet-4-20250514",
+            mock_anthropic_client = MagicMock()
+            mock_anthropic_mod.Anthropic.return_value = mock_anthropic_client
+            mock_anthropic_client.messages.create.return_value = _make_anthropic_response(SAMPLE_TALLY_SHORT_JSON)
+
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["openai", "anthropic"],
+                openai_api_key="test-key",
+                anthropic_api_key="test-key",
+            )
+            result = service.extract("tally_sheet", "bucket", "key.jpg")
+
+        assert result["document_type"] == "tally_sheet"
+        assert mock_openai_client.chat.completions.create.call_count == 3
+        mock_anthropic_client.messages.create.assert_called_once()
+
+    def test_openrouter_provider_calls_with_correct_base_url(self):
+        from veridian.services.extraction import ExtractionService
+
+        with patch("veridian.services.extraction.openai") as mock_openai_mod:
+            mock_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_client
+            mock_client.chat.completions.create.return_value = _make_openai_completion(SAMPLE_TALLY_SHORT_JSON)
+
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["openrouter"],
+                openrouter_api_key="test-or-key",
+                openrouter_model="google/gemma-3-27b-it",
+            )
+            result = service.extract("tally_sheet", "bucket", "key.jpg")
+
+        assert result["document_type"] == "tally_sheet"
+        mock_openai_mod.OpenAI.assert_called_once_with(
+            base_url="https://openrouter.ai/api/v1",
+            api_key="test-or-key",
+        )
+        mock_client.chat.completions.create.assert_called_once()
+
+    def test_openrouter_fallback_on_openai_and_anthropic_failure(self):
+        from veridian.services.extraction import ExtractionService
+
+        with (
+            patch("veridian.services.extraction.openai") as mock_openai_mod,
+            patch("veridian.services.extraction.anthropic") as mock_anthropic_mod,
+            patch("veridian.services.extraction.time.sleep"),
+        ):
+            # OpenAI fails
+            mock_openai_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_openai_client
+            mock_openai_client.chat.completions.create.side_effect = Exception("OpenAI down")
+
+            # Anthropic fails
+            mock_anthropic_client = MagicMock()
+            mock_anthropic_mod.Anthropic.return_value = mock_anthropic_client
+            mock_anthropic_client.messages.create.side_effect = Exception("Anthropic down")
+
+            # OpenRouter succeeds (uses openai.OpenAI under the hood)
+            # Reset OpenAI mock to succeed on the third client instantiation (OpenRouter)
+            openrouter_client = MagicMock()
+            openrouter_client.chat.completions.create.return_value = _make_openai_completion(SAMPLE_TALLY_SHORT_JSON)
+
+            # First call → OpenAI client (fails), second call → OpenRouter client (succeeds)
+            mock_openai_mod.OpenAI.side_effect = [mock_openai_client, openrouter_client]
+
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["openai", "anthropic", "openrouter"],
+                openai_api_key="test-key",
+                anthropic_api_key="test-key",
+                openrouter_api_key="test-or-key",
+            )
+            result = service.extract("tally_sheet", "bucket", "key.jpg")
+
+        assert result["document_type"] == "tally_sheet"
+        assert mock_openai_client.chat.completions.create.call_count == 3  # 3 retries
+        assert mock_anthropic_client.messages.create.call_count == 3  # 3 retries
+        openrouter_client.chat.completions.create.assert_called_once()
+
+    def test_localhost_provider_uses_custom_base_url(self):
+        from veridian.services.extraction import ExtractionService
+
+        with patch("veridian.services.extraction.openai") as mock_openai_mod:
+            mock_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_client
+            mock_client.chat.completions.create.return_value = _make_openai_completion(SAMPLE_TALLY_SHORT_JSON)
+
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["localhost"],
+                localhost_url="http://localhost:11434/v1",
+                localhost_model="gemma4",
+            )
+            result = service.extract("tally_sheet", "bucket", "key.jpg")
+
+        assert result["document_type"] == "tally_sheet"
+        mock_openai_mod.OpenAI.assert_called_once_with(
+            base_url="http://localhost:11434/v1",
+            api_key="not-needed",
         )
 
-        with patch("veridian.services.extraction.time.sleep"):
-            with pytest.raises(Exception, match="Persistent failure"):
-                service.extract("tally_sheet", "bucket", "key.jpg")
+    def test_retry_on_failure_within_provider(self):
+        from veridian.services.extraction import ExtractionService
 
-        assert mock_bedrock.invoke_model.call_count == 3
+        with (
+            patch("veridian.services.extraction.openai") as mock_openai_mod,
+            patch("veridian.services.extraction.time.sleep"),
+        ):
+            mock_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_client
+            mock_client.chat.completions.create.side_effect = [
+                Exception("Throttling"),
+                Exception("Throttling"),
+                _make_openai_completion(SAMPLE_TALLY_SHORT_JSON),
+            ]
+
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["openai"],
+                openai_api_key="test-key",
+            )
+            result = service.extract("tally_sheet", "bucket", "key.jpg")
+
+        assert result["document_type"] == "tally_sheet"
+        assert mock_client.chat.completions.create.call_count == 3
+
+    def test_all_providers_exhausted_raises(self):
+        from veridian.services.extraction import ExtractionService
+
+        with (
+            patch("veridian.services.extraction.openai") as mock_openai_mod,
+            patch("veridian.services.extraction.anthropic") as mock_anthropic_mod,
+            patch("veridian.services.extraction.time.sleep"),
+        ):
+            mock_openai_client = MagicMock()
+            mock_openai_mod.OpenAI.return_value = mock_openai_client
+            mock_openai_client.chat.completions.create.side_effect = Exception("down")
+
+            mock_anthropic_client = MagicMock()
+            mock_anthropic_mod.Anthropic.return_value = mock_anthropic_client
+            mock_anthropic_client.messages.create.side_effect = Exception("down")
+
+            service = ExtractionService(
+                s3_client=_mock_s3(),
+                ai_enabled=True,
+                fallback_order=["openai", "anthropic", "openrouter", "localhost"],
+                openai_api_key="test-key",
+                anthropic_api_key="test-key",
+                openrouter_api_key="test-key",
+            )
+
+            with pytest.raises(RuntimeError, match="All AI providers failed"):
+                service.extract("tally_sheet", "bucket", "key.jpg")
 
     def test_extract_returns_deep_copy_of_stub(self):
         """Ensure each call returns independent data (not shared reference)."""
         from veridian.services.extraction import ExtractionService
 
-        mock_s3 = MagicMock()
-        mock_s3.get_object = MagicMock(return_value={
-            "Body": MagicMock(read=MagicMock(return_value=b"fake-image")),
-        })
-
-        service = ExtractionService(s3_client=mock_s3, bedrock_enabled=False)
+        service = ExtractionService(s3_client=MagicMock(), ai_enabled=False)
         result1 = service.extract("tally_sheet", "bucket", "key1.jpg")
         result2 = service.extract("tally_sheet", "bucket", "key2.jpg")
 

@@ -1,6 +1,6 @@
 """Mock extraction results for each document type.
 
-Used when BEDROCK_ENABLED=false. Contains realistic Japanese supplier names,
+Used when AI_ENABLED=false. Contains realistic Japanese supplier names,
 material types, weights, prices, and mixed confidence scores (some high,
 some low to test HITL routing).
 """
