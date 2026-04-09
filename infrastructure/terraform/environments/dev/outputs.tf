@@ -52,3 +52,31 @@ output "ecr_repository_url" {
   description = "ECR repository URL"
   value       = module.ecr.repository_url
 }
+
+# Lambda
+output "api_lambda_function_name" {
+  description = "API Lambda function name"
+  value       = module.lambda.api_function_name
+}
+
+output "ingestion_lambda_function_name" {
+  description = "Ingestion Lambda function name"
+  value       = module.lambda.ingestion_function_name
+}
+
+# API Gateway
+output "api_gateway_endpoint" {
+  description = "API Gateway endpoint URL"
+  value       = module.api_gateway.api_endpoint
+}
+
+# ECS
+output "ecs_cluster_name" {
+  description = "ECS cluster name"
+  value       = module.ecs.cluster_name
+}
+
+output "ecs_orchestrator_service" {
+  description = "ECS orchestrator service name"
+  value       = module.ecs.service_name
+}

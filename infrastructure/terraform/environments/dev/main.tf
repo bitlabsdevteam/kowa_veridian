@@ -88,3 +88,71 @@ module "ecr" {
   environment          = var.environment
   image_retention_count = 10
 }
+
+# -----------------------------------------------------------------------------
+# Lambda Functions
+# -----------------------------------------------------------------------------
+module "lambda" {
+  source = "../../modules/lambda"
+
+  project            = var.project
+  environment        = var.environment
+  vpc_id             = module.vpc.vpc_id
+  private_subnet_ids = module.vpc.private_subnet_ids
+  vpc_cidr           = module.vpc.vpc_cidr
+  ecr_repository_url = module.ecr.repository_url
+  image_tag          = var.image_tag
+
+  raw_bucket_arn       = module.s3.raw_bucket_arn
+  processed_bucket_arn = module.s3.processed_bucket_arn
+  ingestion_queue_arn  = module.sqs.ingestion_queue_arn
+  ingestion_queue_url  = module.sqs.ingestion_queue_url
+  processing_queue_arn = module.sqs.processing_queue_arn
+  processing_queue_url = module.sqs.processing_queue_url
+  ingestion_dlq_arn    = module.sqs.ingestion_dlq_arn
+  processing_dlq_arn   = module.sqs.processing_dlq_arn
+  aurora_cluster_arn   = module.aurora.cluster_arn
+  aurora_secret_arn    = module.aurora.secret_arn
+  database_url         = "postgresql+asyncpg://${module.aurora.cluster_endpoint}:5432/veridian"
+}
+
+# -----------------------------------------------------------------------------
+# API Gateway
+# -----------------------------------------------------------------------------
+module "api_gateway" {
+  source = "../../modules/api-gateway"
+
+  project                  = var.project
+  environment              = var.environment
+  api_lambda_invoke_arn    = module.lambda.api_invoke_arn
+  api_lambda_function_name = module.lambda.api_function_name
+}
+
+# -----------------------------------------------------------------------------
+# ECS Fargate (Orchestrator — scale-to-zero)
+# -----------------------------------------------------------------------------
+module "ecs" {
+  source = "../../modules/ecs"
+
+  project             = var.project
+  environment         = var.environment
+  vpc_id              = module.vpc.vpc_id
+  private_subnet_ids  = module.vpc.private_subnet_ids
+  vpc_cidr            = module.vpc.vpc_cidr
+  ecr_repository_url  = module.ecr.repository_url
+  ecr_repository_arn  = module.ecr.repository_arn
+  image_tag           = var.image_tag
+
+  raw_bucket_arn       = module.s3.raw_bucket_arn
+  processed_bucket_arn = module.s3.processed_bucket_arn
+  processing_queue_arn  = module.sqs.processing_queue_arn
+  processing_queue_url  = module.sqs.processing_queue_url
+  processing_queue_name = module.sqs.processing_queue_name
+  aurora_secret_arn     = module.aurora.secret_arn
+  database_url          = "postgresql+asyncpg://${module.aurora.cluster_endpoint}:5432/veridian"
+
+  task_cpu     = 1024
+  task_memory  = 2048
+  min_capacity = 0
+  max_capacity = 4
+}

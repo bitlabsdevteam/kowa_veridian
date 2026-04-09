@@ -128,7 +128,7 @@
 
 ---
 
-- [ ] Task 9: Terraform Lambda + API Gateway + ECS modules (P1)
+- [x] Task 9: Terraform Lambda + API Gateway + ECS modules (P1)
   - Acceptance: `terraform validate` passes. Plan includes Lambda functions (API + ingestion + DLQ processor), API Gateway HTTP API with routes, ECS cluster + orchestrator service (desired 0), IAM roles with least-privilege policies.
   - Files:
     - `infrastructure/terraform/modules/lambda/main.tf` — 3 Lambda functions (container image from ECR): API (1024MB, 30s timeout), Ingestion (2048MB, 120s timeout, SQS trigger), DLQ Processor (512MB, 60s). IAM roles with S3, SQS, Bedrock, RDS, Secrets Manager, CloudWatch Logs permissions.
@@ -141,6 +141,7 @@
     - `infrastructure/terraform/environments/dev/variables.tf`, `outputs.tf`
     - `infrastructure/terraform/environments/dev/terraform.tfvars` — Dev-specific: env=dev, region=ap-northeast-1, Aurora min ACU 0.5
     - `infrastructure/terraform/environments/dev/backend.tf` — S3 backend for Terraform state
+  - Completed: 2026-04-09 — 3 new modules (Lambda, API Gateway, ECS) with dev environment integration. Lambda: 3 functions with per-function IAM roles (least-privilege), VPC-attached, SQS trigger for ingestion. API Gateway: HTTP API with Lambda proxy, CORS, access logging, auto-deploy stage. ECS: Fargate cluster, orchestrator task def (1024 CPU/2048MB), scale-to-zero with SQS-based auto-scaling (0→4). All pass terraform validate.
 
 ---
 

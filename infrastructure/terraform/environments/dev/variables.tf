@@ -27,3 +27,9 @@ variable "aurora_max_acu" {
   type        = number
   default     = 8
 }
+
+variable "image_tag" {
+  description = "Container image tag for Lambda and ECS"
+  type        = string
+  default     = "latest"
+}
