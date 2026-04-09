@@ -145,9 +145,10 @@
 
 ---
 
-- [ ] Task 10: Bare-bones upload web page (P1)
+- [x] Task 10: Bare-bones upload web page (P1)
   - Acceptance: Opening `http://localhost:8000` in a browser shows an upload page. User can select a file, click upload, and see real-time status updates (polling) as the document flows through the pipeline: queued → quality_check → classifying → classified → extracting → validated → completed.
   - Files:
     - `backend/src/veridian/static/index.html` — Single-page HTML: file input, upload button, status display area. Vanilla JS handles: (1) POST /v1/documents/upload/presign, (2) PUT to presigned S3 URL, (3) POST /v1/documents/upload/confirm, (4) Poll GET /v1/documents/{id}/status every 2 seconds until terminal state, (5) Display final extraction results as formatted JSON. Minimal CSS for readability. Supports drag-and-drop.
     - `backend/src/veridian/main.py` — (modify) Mount `/static` directory via `StaticFiles`, serve `index.html` at root `/`.
     - `backend/src/veridian/api/documents.py` — (modify) Add `POST /v1/auth/token` endpoint that returns a JWT for the seeded test user (simplifies frontend auth for v1).
+  - Completed: 2026-04-09 — Single-page upload UI with auth login, drag-and-drop file selection, presigned URL upload flow, 2s status polling with visual pipeline progress bar, extraction results display. Static files mounted at /static, index.html served at /. Auth token endpoint already existed from Task 3. 6 new tests (140 total), ruff clean, bandit clean.

@@ -1,16 +1,21 @@
 """FastAPI application entry point."""
 import contextlib
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from veridian.api.router import api_router
 from veridian.config import Settings
 from veridian.core.database import close_db, init_db
 from veridian.core.exceptions import register_exception_handlers
 from veridian.core.logging import setup_logging
+
+STATIC_DIR = Path(__file__).parent / "static"
 
 logger = structlog.get_logger()
 
@@ -89,8 +94,17 @@ app.add_middleware(
 register_exception_handlers(app)
 app.include_router(api_router)
 
+# Mount static files and serve index.html at root
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
 
 @app.get("/health")
 async def health_check() -> dict:
     """Health check endpoint."""
     return {"status": "healthy", "version": "0.1.0"}
+
+
+@app.get("/")
+async def root() -> FileResponse:
+    """Serve the upload page at root."""
+    return FileResponse(STATIC_DIR / "index.html", media_type="text/html")

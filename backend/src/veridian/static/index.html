@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VERIDIAN — Document Upload</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f7fa; color: #1a1a2e; padding: 2rem; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .subtitle { color: #666; font-size: 0.875rem; margin-bottom: 1.5rem; }
+    .card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1rem; }
+
+    /* Drop zone */
+    .drop-zone { border: 2px dashed #ccc; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+    .drop-zone.dragover { border-color: #4361ee; background: #eef2ff; }
+    .drop-zone p { color: #666; margin-bottom: 0.5rem; }
+    .drop-zone .hint { font-size: 0.8rem; color: #999; }
+
+    /* File info */
+    .file-info { display: none; margin-top: 1rem; padding: 0.75rem; background: #f0f4ff; border-radius: 6px; font-size: 0.875rem; }
+    .file-info.visible { display: flex; justify-content: space-between; align-items: center; }
+    .file-info .name { font-weight: 600; }
+    .file-info .size { color: #666; }
+
+    /* Buttons */
+    button { padding: 0.625rem 1.25rem; border: none; border-radius: 6px; font-size: 0.875rem; cursor: pointer; transition: opacity 0.2s; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #4361ee; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #3a56d4; }
+    .btn-secondary { background: #e2e8f0; color: #333; }
+    .actions { margin-top: 1rem; display: flex; gap: 0.5rem; }
+
+    /* Status */
+    .status-section { display: none; }
+    .status-section.visible { display: block; }
+    .status-bar { display: flex; gap: 0.25rem; margin: 1rem 0; flex-wrap: wrap; }
+    .status-step { padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; background: #e2e8f0; color: #666; }
+    .status-step.active { background: #4361ee; color: #fff; animation: pulse 1.5s ease-in-out infinite; }
+    .status-step.done { background: #10b981; color: #fff; }
+    .status-step.failed { background: #ef4444; color: #fff; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+    .status-msg { font-size: 0.875rem; color: #666; margin-top: 0.5rem; }
+
+    /* Results */
+    .results-section { display: none; }
+    .results-section.visible { display: block; }
+    pre { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 6px; overflow-x: auto; font-size: 0.8rem; max-height: 400px; overflow-y: auto; }
+
+    /* Auth */
+    .auth-section { margin-bottom: 1rem; }
+    .auth-section input { padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem; margin-right: 0.25rem; }
+    .auth-status { font-size: 0.8rem; margin-top: 0.5rem; }
+    .auth-status.ok { color: #10b981; }
+    .auth-status.err { color: #ef4444; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>VERIDIAN</h1>
+  <p class="subtitle">Document Upload &amp; Processing Pipeline</p>
+
+  <!-- Auth -->
+  <div class="card auth-section">
+    <strong>Authentication</strong>
+    <div style="margin-top:0.75rem">
+      <input type="email" data-testid="email-input" placeholder="Email" value="admin@veridian.local">
+      <input type="password" data-testid="password-input" placeholder="Password" value="veridian-admin-2026">
+      <button class="btn-primary" data-testid="login-btn" onclick="doLogin()">Login</button>
+    </div>
+    <div class="auth-status" data-testid="auth-status"></div>
+  </div>
+
+  <!-- Upload -->
+  <div class="card">
+    <strong>Upload Document</strong>
+    <div class="drop-zone" data-testid="drop-zone" onclick="document.querySelector('[data-testid=file-input]').click()">
+      <p>Drop a file here or click to browse</p>
+      <p class="hint">Supported: JPEG, PNG, PDF (tally sheets, invoices, delivery slips)</p>
+      <input type="file" data-testid="file-input" accept="image/jpeg,image/png,application/pdf" class="hidden">
+    </div>
+    <div class="file-info" data-testid="file-info">
+      <span class="name" data-testid="file-name"></span>
+      <span class="size" data-testid="file-size"></span>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" data-testid="upload-btn" disabled onclick="doUpload()">Upload &amp; Process</button>
+      <button class="btn-secondary" data-testid="clear-btn" onclick="clearFile()" style="display:none">Clear</button>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="card status-section" data-testid="status-display">
+    <strong>Processing Status</strong>
+    <div class="status-bar" data-testid="status-bar"></div>
+    <div class="status-msg" data-testid="status-msg"></div>
+  </div>
+
+  <!-- Results -->
+  <div class="card results-section" data-testid="results-display">
+    <strong>Extraction Results</strong>
+    <pre data-testid="results-json"></pre>
+  </div>
+
+<script>
+const PIPELINE_STEPS = [
+  'uploaded', 'queued', 'quality_check', 'classifying', 'classified',
+  'extracting', 'validating', 'validated', 'storing', 'matching', 'completed'
+];
+const TERMINAL = ['completed', 'rejected', 'failed', 'exception'];
+
+let token = null;
+let selectedFile = null;
+
+// --- Auth ---
+async function doLogin() {
+  const email = document.querySelector('[data-testid="email-input"]').value;
+  const password = document.querySelector('[data-testid="password-input"]').value;
+  const statusEl = document.querySelector('[data-testid="auth-status"]');
+
+  try {
+    const res = await fetch('/v1/auth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    if (!res.ok) throw new Error('Invalid credentials');
+    const data = await res.json();
+    token = data.access_token;
+    statusEl.textContent = 'Authenticated';
+    statusEl.className = 'auth-status ok';
+  } catch (e) {
+    statusEl.textContent = 'Login failed: ' + e.message;
+    statusEl.className = 'auth-status err';
+  }
+}
+
+// --- File Selection ---
+const dropZone = document.querySelector('[data-testid="drop-zone"]');
+const fileInput = document.querySelector('[data-testid="file-input"]');
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length > 0) selectFile(e.target.files[0]);
+});
+
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) selectFile(e.dataTransfer.files[0]);
+});
+
+function selectFile(file) {
+  selectedFile = file;
+  document.querySelector('[data-testid="file-name"]').textContent = file.name;
+  document.querySelector('[data-testid="file-size"]').textContent = formatBytes(file.size);
+  document.querySelector('[data-testid="file-info"]').classList.add('visible');
+  document.querySelector('[data-testid="upload-btn"]').disabled = false;
+  document.querySelector('[data-testid="clear-btn"]').style.display = '';
+}
+
+function clearFile() {
+  selectedFile = null;
+  fileInput.value = '';
+  document.querySelector('[data-testid="file-info"]').classList.remove('visible');
+  document.querySelector('[data-testid="upload-btn"]').disabled = true;
+  document.querySelector('[data-testid="clear-btn"]').style.display = 'none';
+}
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+// --- Upload Flow ---
+async function doUpload() {
+  if (!token) { alert('Please login first'); return; }
+  if (!selectedFile) return;
+
+  const btn = document.querySelector('[data-testid="upload-btn"]');
+  btn.disabled = true;
+  btn.textContent = 'Uploading...';
+
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+  try {
+    // Step 1: Presign
+    const presignRes = await fetch('/v1/documents/upload/presign', {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        filename: selectedFile.name,
+        content_type: selectedFile.type || 'application/octet-stream',
+        file_size: selectedFile.size,
+        source: 'mobile_upload'
+      })
+    });
+    if (!presignRes.ok) throw new Error('Presign failed: ' + (await presignRes.text()));
+    const presign = await presignRes.json();
+
+    // Step 2: Upload to S3
+    btn.textContent = 'Uploading to S3...';
+    const s3Res = await fetch(presign.upload_url, {
+      method: 'PUT',
+      headers: { 'Content-Type': selectedFile.type || 'application/octet-stream' },
+      body: selectedFile
+    });
+    if (!s3Res.ok) throw new Error('S3 upload failed');
+
+    // Step 3: Confirm
+    btn.textContent = 'Confirming...';
+    const confirmRes = await fetch('/v1/documents/upload/confirm', {
+      method: 'POST', headers,
+      body: JSON.stringify({ document_id: presign.document_id })
+    });
+    if (!confirmRes.ok) throw new Error('Confirm failed: ' + (await confirmRes.text()));
+
+    // Step 4: Poll status
+    btn.textContent = 'Processing...';
+    showStatus('queued', 'Document queued for processing');
+    pollStatus(presign.document_id, headers);
+
+  } catch (e) {
+    btn.textContent = 'Upload & Process';
+    btn.disabled = false;
+    alert('Error: ' + e.message);
+  }
+}
+
+// --- Status Polling ---
+function showStatus(currentStatus, message) {
+  const section = document.querySelector('[data-testid="status-display"]');
+  section.classList.add('visible');
+
+  const bar = document.querySelector('[data-testid="status-bar"]');
+  const currentIdx = PIPELINE_STEPS.indexOf(currentStatus);
+
+  bar.innerHTML = PIPELINE_STEPS.map((step, i) => {
+    let cls = 'status-step';
+    if (TERMINAL.includes(currentStatus) && currentStatus !== 'completed') {
+      cls += i <= currentIdx ? ' failed' : '';
+    } else if (i < currentIdx) {
+      cls += ' done';
+    } else if (i === currentIdx) {
+      cls += TERMINAL.includes(currentStatus) ? ' done' : ' active';
+    }
+    return '<span class="' + cls + '">' + step.replace(/_/g, ' ') + '</span>';
+  }).join('');
+
+  document.querySelector('[data-testid="status-msg"]').textContent = message || currentStatus;
+}
+
+async function pollStatus(docId, headers) {
+  const poll = async () => {
+    try {
+      const res = await fetch('/v1/documents/' + docId + '/status', { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      showStatus(data.status, data.status_message);
+
+      if (TERMINAL.includes(data.status)) {
+        const btn = document.querySelector('[data-testid="upload-btn"]');
+        btn.textContent = 'Upload & Process';
+        btn.disabled = false;
+
+        // Fetch full document to show extraction results
+        if (data.status === 'completed') {
+          const docRes = await fetch('/v1/documents/' + docId, { headers });
+          if (docRes.ok) {
+            const doc = await docRes.json();
+            showResults(doc);
+          }
+        }
+        return;
+      }
+      setTimeout(poll, 2000);
+    } catch {
+      setTimeout(poll, 2000);
+    }
+  };
+  setTimeout(poll, 2000);
+}
+
+function showResults(doc) {
+  const section = document.querySelector('[data-testid="results-display"]');
+  section.classList.add('visible');
+  document.querySelector('[data-testid="results-json"]').textContent = JSON.stringify(doc, null, 2);
+}
+</script>
+</body>
+</html>
