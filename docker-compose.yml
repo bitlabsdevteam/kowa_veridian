@@ -16,7 +16,7 @@ services:
       retries: 5
 
   localstack:
-    image: localstack/localstack:latest
+    image: localstack/localstack:4.4
     environment:
       SERVICES: s3,sqs,events
       DEFAULT_REGION: ap-northeast-1
@@ -40,13 +40,14 @@ services:
       DATABASE_URL: postgresql+asyncpg://veridian:veridian@postgres:5432/veridian
       AWS_REGION: ap-northeast-1
       AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_S3_PUBLIC_ENDPOINT: http://localhost:4566
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       RAW_BUCKET: veridian-raw-documents-dev
       PROCESSED_BUCKET: veridian-processed-dev
       INGESTION_QUEUE_URL: http://localstack:4566/000000000000/veridian-ingestion-queue
       PROCESSING_QUEUE_URL: http://localstack:4566/000000000000/veridian-processing-queue
-      AI_ENABLED: "false"
+      AI_ENABLED: "true"
       JWT_SECRET_KEY: local-dev-secret-key-not-for-production
       LOG_LEVEL: DEBUG
       SERVICE_NAME: veridian-api
@@ -73,7 +74,7 @@ services:
       RAW_BUCKET: veridian-raw-documents-dev
       INGESTION_QUEUE_URL: http://localstack:4566/000000000000/veridian-ingestion-queue
       PROCESSING_QUEUE_URL: http://localstack:4566/000000000000/veridian-processing-queue
-      AI_ENABLED: "false"
+      AI_ENABLED: "true"
       JWT_SECRET_KEY: local-dev-secret-key-not-for-production
       LOG_LEVEL: DEBUG
       SERVICE_NAME: veridian-ingestion-worker
@@ -98,7 +99,10 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       RAW_BUCKET: veridian-raw-documents-dev
       PROCESSING_QUEUE_URL: http://localstack:4566/000000000000/veridian-processing-queue
-      AI_ENABLED: "false"
+      AI_ENABLED: "true"
+      AI_OPENAI_API_KEY: "${AI_OPENAI_API_KEY:-}"
+      AI_ANTHROPIC_API_KEY: ${AI_ANTHROPIC_API_KEY:-}
+      AI_OPENROUTER_API_KEY: ${AI_OPENROUTER_API_KEY:-}
       JWT_SECRET_KEY: local-dev-secret-key-not-for-production
       LOG_LEVEL: DEBUG
       SERVICE_NAME: veridian-orchestrator-worker
@@ -109,6 +113,44 @@ services:
         condition: service_healthy
       localstack:
         condition: service_healthy
+
+  adminer:
+    image: adminer:4
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  sqs-admin:
+    image: pacovk/sqs-admin:latest
+    ports:
+      - "3999:3999"
+    environment:
+      SQS_ENDPOINT_URL: http://localstack:4566
+      SQS_AWS_REGION: ap-northeast-1
+    depends_on:
+      localstack:
+        condition: service_healthy
+
+  veridian-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/next.config.ts:/app/next.config.ts
+      - ./frontend/postcss.config.mjs:/app/postcss.config.mjs
+      - ./frontend/tsconfig.json:/app/tsconfig.json
+    depends_on:
+      - veridian-api
 
 volumes:
   pgdata:

@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     # AWS
     AWS_REGION: str = "ap-northeast-1"
     AWS_ENDPOINT_URL: str | None = None  # LocalStack override
+    AWS_S3_PUBLIC_ENDPOINT: str | None = None  # Browser-accessible S3 endpoint (e.g. http://localhost:4566)
 
     # S3 Buckets
     RAW_BUCKET: str = "veridian-raw-documents-dev"

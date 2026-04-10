@@ -22,6 +22,8 @@ from veridian.schemas.document import (
     DocumentResponse,
     PresignRequest,
     PresignResponse,
+    RegisterRequest,
+    RegisterResponse,
     StatusResponse,
     TokenRequest,
     TokenResponse,
@@ -65,6 +67,12 @@ async def presign_upload(
         },
         ExpiresIn=3600,
     )
+
+    # Rewrite URL for browser access (Docker internal hostname -> localhost)
+    if settings.AWS_S3_PUBLIC_ENDPOINT and settings.AWS_ENDPOINT_URL:
+        upload_url = upload_url.replace(
+            settings.AWS_ENDPOINT_URL, settings.AWS_S3_PUBLIC_ENDPOINT
+        )
 
     # Create document record
     doc = Document(
@@ -313,3 +321,39 @@ async def get_token(
     )
 
     return TokenResponse(access_token=token)
+
+
+@router.post("/auth/register", response_model=RegisterResponse, status_code=201)
+async def register(
+    req: RegisterRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Register a new user. V1 only — open registration for local dev."""
+    # Check if email already taken
+    result = await db.execute(select(User).where(User.email == req.email))
+    if result.scalars().first():
+        raise VeridianError(
+            status_code=409,
+            code="EMAIL_EXISTS",
+            message="A user with this email already exists",
+        )
+
+    password_hash = bcrypt.hashpw(req.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+    user = User(
+        email=req.email,
+        password_hash=password_hash,
+        display_name=req.display_name,
+        role="administrator",
+    )
+    db.add(user)
+    await db.flush()
+
+    logger.info("user_registered", user_id=str(user.id), email=user.email)
+
+    return RegisterResponse(
+        id=str(user.id),
+        email=user.email,
+        display_name=user.display_name,
+        role=user.role,
+    )

@@ -47,6 +47,18 @@ async def _ensure_localstack_resources(settings: Settings) -> None:
         region_name=settings.AWS_REGION,
         endpoint_url=settings.AWS_ENDPOINT_URL,
     )
+    cors_config = {
+        "CORSRules": [
+            {
+                "AllowedHeaders": ["*"],
+                "AllowedMethods": ["GET", "PUT", "POST", "HEAD"],
+                "AllowedOrigins": ["*"],
+                "ExposeHeaders": ["ETag"],
+                "MaxAgeSeconds": 3600,
+            }
+        ]
+    }
+
     for bucket in [settings.RAW_BUCKET, settings.PROCESSED_BUCKET]:
         try:
             s3.head_bucket(Bucket=bucket)
@@ -56,6 +68,8 @@ async def _ensure_localstack_resources(settings: Settings) -> None:
                 CreateBucketConfiguration={"LocationConstraint": settings.AWS_REGION},
             )
             logger.info("created_s3_bucket", bucket=bucket)
+        s3.put_bucket_cors(Bucket=bucket, CORSConfiguration=cors_config)
+        logger.info("configured_s3_cors", bucket=bucket)
 
     sqs = boto3.client(
         "sqs",

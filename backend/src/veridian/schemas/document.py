@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from veridian.schemas.common import ALLOWED_CONTENT_TYPES, MAX_FILE_SIZE
 
+ALLOWED_ROLES = {"warehouse_operator", "back_office_clerk", "operations_manager", "administrator"}
+
 ALLOWED_SOURCES = {"mobile_camera", "web_upload", "email", "batch_upload"}
 
 
@@ -90,3 +92,16 @@ class TokenRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255)
+    password: str = Field(..., min_length=8, max_length=128)
+    display_name: str = Field(..., min_length=1, max_length=255)
+
+
+class RegisterResponse(BaseModel):
+    id: str
+    email: str
+    display_name: str
+    role: str

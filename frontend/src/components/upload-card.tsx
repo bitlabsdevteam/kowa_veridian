@@ -12,18 +12,19 @@ import {
 import { StatusBadge } from "./status-badge";
 
 const PIPELINE_STEPS = [
-  "uploaded",
-  "queued",
-  "quality_check",
-  "classifying",
-  "classified",
-  "extracting",
-  "validating",
-  "validated",
-  "storing",
-  "matching",
-  "completed",
+  { key: "uploaded", label: "Uploaded" },
+  { key: "queued", label: "Queued" },
+  { key: "quality_check", label: "Quality Check" },
+  { key: "classifying", label: "Classifying" },
+  { key: "classified", label: "Classified" },
+  { key: "extracting", label: "Extracting" },
+  { key: "validating", label: "Validating" },
+  { key: "validated", label: "Validated" },
+  { key: "storing", label: "Storing" },
+  { key: "matching", label: "Matching" },
+  { key: "completed", label: "Completed" },
 ];
+const STEP_KEYS = PIPELINE_STEPS.map((s) => s.key);
 const TERMINAL = ["completed", "rejected", "failed", "exception"];
 
 const ACCEPT = "image/jpeg,image/png,application/pdf";
@@ -35,7 +36,14 @@ function formatBytes(b: number): string {
   return (b / 1048576).toFixed(1) + " MB";
 }
 
-type UploadPhase = "idle" | "presigning" | "uploading" | "confirming" | "processing" | "done" | "error";
+type UploadPhase =
+  | "idle"
+  | "presigning"
+  | "uploading"
+  | "confirming"
+  | "processing"
+  | "done"
+  | "error";
 
 export function UploadCard() {
   const [file, setFile] = useState<File | null>(null);
@@ -87,7 +95,7 @@ export function UploadCard() {
         file.name,
         file.type || "application/octet-stream",
         file.size,
-        "web_upload",
+        "web_upload"
       );
 
       setPhase("uploading");
@@ -129,17 +137,24 @@ export function UploadCard() {
     pollingRef.current = setTimeout(poll, 2000);
   }
 
-  const isProcessing = phase === "presigning" || phase === "uploading" || phase === "confirming" || phase === "processing";
+  const isProcessing =
+    phase === "presigning" ||
+    phase === "uploading" ||
+    phase === "confirming" ||
+    phase === "processing";
+
+  const fileExt = file?.name.split(".").pop()?.toUpperCase();
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Drop zone */}
       <div
-        className={`relative border-2 border-dashed rounded-xl p-8 text-center transition-all cursor-pointer ${
-          dragOver
-            ? "border-indigo-400 bg-indigo-50"
-            : "border-slate-300 hover:border-slate-400 bg-white"
-        }`}
+        className="relative rounded-2xl p-10 text-center transition-all duration-300 cursor-pointer group"
+        style={{
+          background: dragOver ? "var(--v-green-pale)" : "var(--v-surface)",
+          border: `2px dashed ${dragOver ? "var(--v-green)" : "var(--v-border)"}`,
+          boxShadow: dragOver ? "0 0 0 4px var(--v-green-glow)" : "var(--v-shadow-sm)",
+        }}
         onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
@@ -149,7 +164,8 @@ export function UploadCard() {
         onDrop={(e) => {
           e.preventDefault();
           setDragOver(false);
-          if (e.dataTransfer.files.length > 0) selectFile(e.dataTransfer.files[0]);
+          if (e.dataTransfer.files.length > 0)
+            selectFile(e.dataTransfer.files[0]);
         }}
       >
         <input
@@ -161,44 +177,102 @@ export function UploadCard() {
             if (e.target.files?.[0]) selectFile(e.target.files[0]);
           }}
         />
-        <div className="flex flex-col items-center gap-2">
-          <svg
-            className="w-10 h-10 text-slate-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={1.5}
+        <div className="flex flex-col items-center gap-4">
+          {/* Upload icon */}
+          <div
+            className="w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 group-hover:scale-105"
+            style={{
+              background: dragOver ? "var(--v-green-glow)" : "var(--v-bg)",
+              border: `1px solid ${dragOver ? "var(--v-green)" : "var(--v-border-light)"}`,
+            }}
           >
-            <path
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
-              d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"
-            />
-          </svg>
-          <p className="text-sm text-slate-600">
-            Drop a file here or <span className="text-indigo-600 font-medium">browse</span>
-          </p>
-          <p className="text-xs text-slate-400">
-            JPEG, PNG, or PDF up to 10 MB
-          </p>
-          <p className="text-xs text-slate-400">
-            Tally sheets (入庫票), invoices (請求書), delivery slips (納品書)
-          </p>
+              style={{ color: dragOver ? "var(--v-green)" : "var(--v-text-muted)" }}
+              className="transition-colors duration-300"
+            >
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+
+          <div>
+            <p className="text-sm" style={{ color: "var(--v-text-secondary)" }}>
+              Drop a file here or{" "}
+              <span className="font-semibold" style={{ color: "var(--v-green)" }}>
+                browse
+              </span>
+            </p>
+            <p className="text-xs mt-1.5" style={{ color: "var(--v-text-muted)" }}>
+              JPEG, PNG, or PDF up to 10 MB
+            </p>
+          </div>
+
+          {/* Document type chips */}
+          <div className="flex items-center gap-2 mt-1">
+            {[
+              { label: "入庫票", sub: "Tally Sheet" },
+              { label: "請求書", sub: "Invoice" },
+              { label: "納品書", sub: "Delivery Slip" },
+            ].map((doc) => (
+              <span
+                key={doc.label}
+                className="px-3 py-1.5 rounded-lg text-xs"
+                style={{
+                  background: "var(--v-bg)",
+                  border: "1px solid var(--v-border-light)",
+                  color: "var(--v-text-tertiary)",
+                }}
+              >
+                <span className="font-medium" style={{ color: "var(--v-text-secondary)" }}>
+                  {doc.label}
+                </span>{" "}
+                {doc.sub}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Selected file */}
       {file && (
-        <div className="flex items-center justify-between bg-slate-50 rounded-lg px-4 py-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <svg className="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-            </svg>
+        <div
+          className="flex items-center justify-between rounded-xl px-5 py-4 animate-scale-in"
+          style={{
+            background: "var(--v-surface)",
+            border: "1px solid var(--v-border-light)",
+            boxShadow: "var(--v-shadow-sm)",
+          }}
+        >
+          <div className="flex items-center gap-4 min-w-0">
+            {/* File type badge */}
+            <div
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-xs font-bold tracking-wider"
+              style={{
+                background: "var(--v-green-pale)",
+                color: "var(--v-green)",
+              }}
+            >
+              {fileExt}
+            </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-900 truncate">
+              <p
+                className="text-sm font-medium truncate"
+                style={{ color: "var(--v-text)" }}
+              >
                 {file.name}
               </p>
-              <p className="text-xs text-slate-500">{formatBytes(file.size)}</p>
+              <p className="text-xs" style={{ color: "var(--v-text-muted)" }}>
+                {formatBytes(file.size)}
+              </p>
             </div>
           </div>
           <button
@@ -206,10 +280,29 @@ export function UploadCard() {
               e.stopPropagation();
               clearFile();
             }}
-            className="text-slate-400 hover:text-slate-600 p-1"
+            className="p-2 rounded-lg transition-all duration-200"
+            style={{ color: "var(--v-text-muted)" }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = "var(--v-status-error)";
+              e.currentTarget.style.background = "var(--v-status-error-bg)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = "var(--v-text-muted)";
+              e.currentTarget.style.background = "transparent";
+            }}
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
@@ -217,7 +310,19 @@ export function UploadCard() {
 
       {/* Error */}
       {errorMsg && (
-        <div className="bg-red-50 text-red-700 text-sm rounded-lg px-4 py-3">
+        <div
+          className="flex items-center gap-3 text-sm rounded-xl px-5 py-4 animate-scale-in"
+          style={{
+            background: "var(--v-status-error-bg)",
+            color: "var(--v-status-error)",
+            border: "1px solid rgba(196, 48, 48, 0.1)",
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
           {errorMsg}
         </div>
       )}
@@ -226,7 +331,30 @@ export function UploadCard() {
       <button
         onClick={handleUpload}
         disabled={!file || isProcessing}
-        className="w-full py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="w-full py-3.5 text-white text-sm font-medium rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+        style={{
+          background: !file || isProcessing ? "var(--v-text-muted)" : "var(--v-green)",
+          boxShadow:
+            !file || isProcessing
+              ? "none"
+              : "0 2px 8px rgba(26, 122, 92, 0.25)",
+        }}
+        onMouseEnter={(e) => {
+          if (file && !isProcessing) {
+            e.currentTarget.style.background = "var(--v-green-light)";
+            e.currentTarget.style.boxShadow =
+              "0 4px 16px rgba(26, 122, 92, 0.35)";
+            e.currentTarget.style.transform = "translateY(-1px)";
+          }
+        }}
+        onMouseLeave={(e) => {
+          if (file && !isProcessing) {
+            e.currentTarget.style.background = "var(--v-green)";
+            e.currentTarget.style.boxShadow =
+              "0 2px 8px rgba(26, 122, 92, 0.25)";
+            e.currentTarget.style.transform = "translateY(0)";
+          }
+        }}
       >
         {phase === "presigning"
           ? "Preparing..."
@@ -241,54 +369,156 @@ export function UploadCard() {
 
       {/* Pipeline status */}
       {currentStatus && (
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <h3 className="text-sm font-medium text-slate-900 mb-3">
-            Processing Pipeline
-          </h3>
-          <div className="flex flex-wrap gap-1.5">
-            {PIPELINE_STEPS.map((step) => {
-              const stepIdx = PIPELINE_STEPS.indexOf(step);
-              const currentIdx = PIPELINE_STEPS.indexOf(currentStatus);
-              const isFailed = TERMINAL.includes(currentStatus) && currentStatus !== "completed";
+        <div
+          className="rounded-2xl p-6 animate-fade-up"
+          style={{
+            background: "var(--v-surface)",
+            border: "1px solid var(--v-border-light)",
+            boxShadow: "var(--v-shadow)",
+          }}
+        >
+          <div className="flex items-center justify-between mb-5">
+            <h3
+              className="text-xs font-medium tracking-widest uppercase"
+              style={{ color: "var(--v-text-tertiary)" }}
+            >
+              Processing Pipeline
+            </h3>
+            {statusMessage && (
+              <span className="text-xs" style={{ color: "var(--v-text-muted)" }}>
+                {statusMessage}
+              </span>
+            )}
+          </div>
 
-              let style = "bg-slate-100 text-slate-500";
+          {/* Horizontal pipeline */}
+          <div className="space-y-3">
+            {PIPELINE_STEPS.map((step, i) => {
+              const stepIdx = i;
+              const currentIdx = STEP_KEYS.indexOf(currentStatus);
+              const isFailed =
+                TERMINAL.includes(currentStatus) &&
+                currentStatus !== "completed";
+
+              let dotColor = "var(--v-border)";
+              let lineColor = "var(--v-border-light)";
+              let textColor = "var(--v-text-muted)";
+              let fontWeight = "400";
+              let isActive = false;
+
               if (isFailed && stepIdx <= currentIdx) {
-                style = "bg-red-100 text-red-700";
+                dotColor = "var(--v-status-error)";
+                lineColor = "var(--v-status-error-bg)";
+                textColor = "var(--v-status-error)";
               } else if (stepIdx < currentIdx) {
-                style = "bg-green-100 text-green-700";
+                dotColor = "var(--v-green)";
+                lineColor = "var(--v-green-pale)";
+                textColor = "var(--v-green)";
               } else if (stepIdx === currentIdx) {
-                style =
+                isActive = true;
+                dotColor =
                   currentStatus === "completed"
-                    ? "bg-green-100 text-green-700"
-                    : "bg-indigo-100 text-indigo-700 animate-pulse";
+                    ? "var(--v-green)"
+                    : "var(--v-green)";
+                textColor = "var(--v-text)";
+                fontWeight = "600";
               }
 
               return (
-                <span
-                  key={step}
-                  className={`px-2 py-1 rounded text-xs font-medium ${style}`}
+                <div
+                  key={step.key}
+                  className="flex items-center gap-3 animate-slide-in"
+                  style={{ animationDelay: `${i * 40}ms`, opacity: 0 }}
                 >
-                  {step.replace(/_/g, " ")}
-                </span>
+                  {/* Dot + line */}
+                  <div className="flex flex-col items-center w-4 shrink-0">
+                    <div
+                      className="w-3 h-3 rounded-full transition-all duration-300 shrink-0"
+                      style={{
+                        background: dotColor,
+                        boxShadow:
+                          isActive && currentStatus !== "completed"
+                            ? `0 0 0 4px ${isFailed ? "var(--v-status-error-bg)" : "var(--v-green-pale)"}`
+                            : "none",
+                        animation:
+                          isActive && !TERMINAL.includes(currentStatus)
+                            ? "pulse-dot 2s ease-in-out infinite"
+                            : "none",
+                      }}
+                    />
+                    {i < PIPELINE_STEPS.length - 1 && (
+                      <div
+                        className="w-[2px] h-3 mt-0.5"
+                        style={{ background: lineColor }}
+                      />
+                    )}
+                  </div>
+
+                  {/* Label */}
+                  <span
+                    className="text-xs transition-all duration-300"
+                    style={{
+                      color: textColor,
+                      fontWeight,
+                    }}
+                  >
+                    {step.label}
+                    {isActive && !TERMINAL.includes(currentStatus) && (
+                      <span className="ml-1.5 opacity-50">...</span>
+                    )}
+                    {stepIdx < currentIdx && (
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="inline ml-1.5 -mt-0.5"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    )}
+                  </span>
+                </div>
               );
             })}
           </div>
-          {statusMessage && (
-            <p className="text-xs text-slate-500 mt-2">{statusMessage}</p>
-          )}
         </div>
       )}
 
       {/* Results */}
       {result && (
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-medium text-slate-900">
+        <div
+          className="rounded-2xl overflow-hidden animate-fade-up"
+          style={{
+            background: "var(--v-surface)",
+            border: "1px solid var(--v-border-light)",
+            boxShadow: "var(--v-shadow)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between px-6 py-4"
+            style={{ borderBottom: "1px solid var(--v-border-light)" }}
+          >
+            <h3
+              className="text-xs font-medium tracking-widest uppercase"
+              style={{ color: "var(--v-text-tertiary)" }}
+            >
               Extraction Result
             </h3>
             <StatusBadge status={result.status} />
           </div>
-          <pre className="bg-slate-900 text-slate-200 p-4 rounded-lg text-xs overflow-auto max-h-80">
+          <pre
+            className="p-6 text-xs leading-relaxed overflow-auto max-h-80 font-mono"
+            style={{
+              background: "#1a1a1a",
+              color: "#e0ddd8",
+              margin: 0,
+            }}
+          >
             {JSON.stringify(result, null, 2)}
           </pre>
         </div>
